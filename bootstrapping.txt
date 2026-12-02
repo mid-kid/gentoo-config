@@ -1,27 +1,60 @@
-### TODO: Unsure about these instructions, will require fixing later
-### Rough steps to bootstrapping this configuration from a vanilla stage3:
+# vi:ft=sh
 # Yes, this configuration needs bootstrapping...
+# Starting point: default/linux/amd64/23.0 profile (e.g. stage3 tarball)
+# NOTE: This isn't updated very often, don't rely on this too much.
+
+# Install initial tools
+mkdir -p /etc/portage/package.use
+cat > /etc/portage/package.use/zz-bootstrap << 'EOF'
+dev-vcs/git -perl -rust
+sys-devel/gcc graphite
+EOF
+mkdir -p /etc/portage/env/sys-devel
+echo EXTRA_ECONF=--disable-bootstrap > /etc/portage/env/sys-devel/gcc
+emerge -aDU \
+    dev-vcs/git \
+    dev-build/steve \
+    sys-devel/gcc
 
 mkdir -p /gentoo/etc
 git clone --recursive https://github.com/mid-kid/gentoo-config /gentoo/etc/portage
-# edit /gentoo/etc/portage/make.conf/aa-hardware
+# edit /gentoo/etc/portage/make.conf/ba-hardware
 
-# Make sure graphite optimizations are available in the compiler
-USE=graphite emerge -1Un sys-devel/gcc
+PORTAGE_CONFIGROOT=/gentoo emerge --sync
 
 # Temporary config modifications
-cat > /gentoo/etc/portage/make.profile/package.use.force << EOF
-app-alternatives/bzip2 reference
-app-alternatives/gzip reference
+cat > /gentoo/etc/portage/make.profile/package.use.force << 'EOF'
+app-alternatives/awk gawk
 app-alternatives/lex flex
-app-alternatives/tar gnu
 app-alternatives/yacc bison
-sys-devel/gcc graphite openmp
+app-alternatives/tar gnu
+app-alternatives/gzip reference
+app-alternatives/bzip2 reference
+sys-devel/gcc openmp graphite
+EOF
+cat > /gentoo/etc/portage/make.profile/profile.bashrc << 'EOF'
+[[ $CATEGORY/$PN = sys-devel/gcc ]] && EXTRA_ECONF=--disable-bootstrap
 EOF
 
 build_pkgs="$(PORTAGE_CONFIGROOT=/gentoo python3 -c 'import portage
 print(*portage.util.stack_lists([portage.util.grabfile_package("%s/packages.build"%x)for x in portage.settings.profiles],incremental=1))')"
 build_use="$(PORTAGE_CONFIGROOT=/gentoo portageq envvar BOOTSTRAP_USE)"
-USE="-* build $build_use" PORTAGE_CONFIGROOT=/gentoo ROOT=/gentoo emerge -1Dn $build_pkgs
+PORTAGE_CONFIGROOT=/gentoo ROOT=/gentoo USE="-* build $build_use" emerge -D1u sys-apps/baselayout
+PORTAGE_CONFIGROOT=/gentoo ROOT=/gentoo USE="-* build $build_use" emerge -D1u $build_pkgs
 
-echo 'C.UTF8 UTF-8' > /gentoo/etc/locale.gen
+# Revert config modifications
+rm /gentoo/etc/portage/make.profile/package.use.force
+rm /gentoo/etc/portage/make.profile/profile.bashrc
+
+echo C > /gentoo/etc/locale.gen
+locale-gen -p /gentoo
+
+# After chrooting into /gentoo...
+# The following commands will change *very* often, but in the last attempt I used:
+mv /etc/portage/env/clang /etc/portage/env/clang.dis
+cp /etc/portage/env/baseflags /etc/portage/env/clang
+SANDBOX_WRITE=/dev/steve USE='-elogind -doc -qt6' emerge -1uDU @group-system dev-lang/rust
+mv /etc/portage/env/clang.dis /etc/portage/env/clang
+USE='-text -glib -introspection' emerge -uDU @world @group-system
+emerge -uDU @world @group-system
+emerge -c
