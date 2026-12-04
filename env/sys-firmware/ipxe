@@ -1,0 +1,10 @@
+# Temporary workaround
+# https://bugs.gentoo.org/987841
+# https://bugs.gentoo.org/970332
+declare -F pre_src_configure > /dev/null || pre_src_configure() { env-pre_src_configure; }
+env-pre_src_configure() {
+	elog '/etc/portage/env: Working around bugs #987841 and #970332'
+	tc-export CC BUILD_CC
+	CC+=' -std=gnu17 -Wno-error=incompatible-pointer-types'
+	BUILD_CC+=' -std=gnu17 -Wno-error=incompatible-pointer-types'
+}
