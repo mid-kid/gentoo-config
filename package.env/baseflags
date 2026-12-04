@@ -14,6 +14,9 @@ dev-java/openjdk:8 baseflags  # 8.462_p08 (GCC 15.1.0)
 >=dev-lang/rust-1.90 clang baseflags  # 1.91.1 (Clang 21.1.8)
 # Moved from package.env/clang
 
+# Compile: Error: can't resolve .text.pvm_execute_or_initialize - jitter_fake_target_asm
+dev-util/poke baseflags  # 4.3 (GCC 16.2.1_p20260926)
+
 # Runtime: Constant hangs
 sci-electronics/pulseview baseflags  # 0.4.2-r1 (GCC 12.2.1_p20230121-r1)
 
