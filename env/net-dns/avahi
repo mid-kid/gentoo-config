@@ -8,7 +8,11 @@
 declare -F post_pkg_preinst > /dev/null || post_pkg_preinst() { env-post_pkg_preinst; }
 env-post_pkg_preinst() {
 	elog '/etc/portage/env: Install default services in docdir instead'
-	dodoc "$ED"/etc/avahi/services/*.service
-	rm "$ED"/etc/avahi/services/*.service || die
+	# Check to allow use of quickpkg while making sure I still notice when the files don't exist
+	local files=( "$ED"/etc/avahi/services/*.service )
+	if [[ $MERGE_TYPE != binary || $files != "$ED"/etc/avahi/services/*.service ]]; then
+		dodoc "${files[@]}"
+		rm "${files[@]}" || die
+	fi
 	keepdir /etc/avahi/services
 }
