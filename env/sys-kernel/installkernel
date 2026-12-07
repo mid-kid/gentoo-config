@@ -6,7 +6,10 @@ env-post_pkg_preinst() {
 	fi
 	elog '/etc/portage/env: Linking /etc/kernel to /etc/portage/kernel'
 	dodir /etc/portage
-	mv -T "$ED/etc/kernel" "$ED/etc/portage/kernel" || die
+	# Check to allow use of quickpkg while making sure I still notice when the directory doesn't exist
+	if [[ $MERGE_TYPE != binary || -e "$ED/etc/kernel" ]]; then
+		mv -T "$ED/etc/kernel" "$ED/etc/portage/kernel" || die
+	fi
 	dosym portage/kernel /etc/kernel
 	# Cope with INSTALL_MASK not being applied after this phase
 	# https://bugs.gentoo.org/975397
