@@ -1,0 +1,102 @@
+# https://codeberg.org/mysteriosa/prismlauncher-nodrm/raw/branch/main/0001-remove-DRM.patch
+From e91be66e8706bd3c5928f6a7479da83f573d2e19 Mon Sep 17 00:00:00 2001
+From: mysteriosa <git@mysteriosa.net>
+Date: Fri, 13 Nov 2026 17:01:47 +0100
+Subject: [PATCH] remove DRM
+
+---
+ launcher/Application.cpp                     | 2 +-
+ launcher/LaunchController.cpp                | 9 +++++++--
+ launcher/ui/pages/global/AccountListPage.cpp | 8 --------
+ launcher/ui/pages/instance/VersionPage.cpp   | 9 ---------
+ 4 files changed, 8 insertions(+), 20 deletions(-)
+
+diff --git a/launcher/Application.cpp b/launcher/Application.cpp
+index 2b9433ae0..20fc997ea 100644
+--- a/launcher/Application.cpp
++++ b/launcher/Application.cpp
+@@ -1220,7 +1220,7 @@ bool Application::createSetupWizard()
+     bool pasteInterventionRequired = settings()->get("PastebinURL") != "";
+     bool validWidgets = m_themeManager->isValidApplicationTheme(settings()->get("ApplicationTheme").toString());
+     bool validIcons = m_themeManager->isValidIconTheme(settings()->get("IconTheme").toString());
+-    bool login = !m_accounts->anyAccountIsValid() && capabilities() & Application::SupportsMSA;
++    bool login = false;
+     bool themeInterventionRequired = !validWidgets || !validIcons;
+     bool wizardRequired = javaRequired || languageRequired || pasteInterventionRequired || themeInterventionRequired || askjava || login;
+     if (wizardRequired) {
+diff --git a/launcher/LaunchController.cpp b/launcher/LaunchController.cpp
+index 2b882338c..3dd56bfd8 100644
+--- a/launcher/LaunchController.cpp
++++ b/launcher/LaunchController.cpp
+@@ -92,7 +92,7 @@ void LaunchController::decideAccount()
+         m_accountToUse = accounts->at(instanceAccountIndex);
+     }
+ 
+-    if (!accounts->anyAccountIsValid()) {
++    if (accounts->count() == 0) {
+         // Tell the user they need to log in at least one account in order to play.
+         auto reply = CustomMessageBox::selectable(m_parentWidget, tr("No Accounts"),
+                                                   tr("In order to play Minecraft, you must have at least one Microsoft "
+@@ -110,7 +110,7 @@ void LaunchController::decideAccount()
+         }
+     }
+ 
+-    if (!m_accountToUse && accounts->anyAccountIsValid()) {
++    if (!m_accountToUse) {
+         // If no default account is set, ask the user which one to use.
+         ProfileSelectDialog selectDialog(tr("Which account would you like to use?"), ProfileSelectDialog::GlobalDefaultCheckbox,
+                                          m_parentWidget);
+@@ -134,6 +134,11 @@ LaunchDecision LaunchController::decideLaunchMode()
+         return LaunchDecision::Continue;
+     }
+ 
++    if (m_accountToUse->accountType() == AccountType::Offline || m_wantedLaunchMode == LaunchMode::Offline) {
++        m_actualLaunchMode = LaunchMode::Offline;
++        return LaunchDecision::Continue;
++    }
++
+     const auto* accounts = APPLICATION->accounts();
+     MinecraftAccountPtr accountToCheck = nullptr;
+ 
+diff --git a/launcher/ui/pages/global/AccountListPage.cpp b/launcher/ui/pages/global/AccountListPage.cpp
+index 06c40f117..be603c376 100644
+--- a/launcher/ui/pages/global/AccountListPage.cpp
++++ b/launcher/ui/pages/global/AccountListPage.cpp
+@@ -140,14 +140,6 @@ void AccountListPage::on_actionAddMicrosoft_triggered()
+ 
+ void AccountListPage::on_actionAddOffline_triggered()
+ {
+-    if (!m_accounts->anyAccountIsValid()) {
+-        QMessageBox::warning(this, tr("Error"),
+-                             tr("You must add a Microsoft account that owns Minecraft before you can add an offline account."
+-                                "<br><br>"
+-                                "If you have lost your account you can contact Microsoft for support."));
+-        return;
+-    }
+-
+     ChooseOfflineNameDialog dialog(tr("Please enter your desired username to add your offline account."), this);
+     if (dialog.exec() != QDialog::Accepted) {
+         return;
+diff --git a/launcher/ui/pages/instance/VersionPage.cpp b/launcher/ui/pages/instance/VersionPage.cpp
+index fea759bb2..e49bdda32 100644
+--- a/launcher/ui/pages/instance/VersionPage.cpp
++++ b/launcher/ui/pages/instance/VersionPage.cpp
+@@ -422,15 +422,6 @@ void VersionPage::on_actionChange_version_triggered()
+ 
+ void VersionPage::on_actionDownload_All_triggered()
+ {
+-    if (!APPLICATION->accounts()->anyAccountIsValid()) {
+-        CustomMessageBox::selectable(this, tr("Error"),
+-                                     tr("Cannot download Minecraft or update instances unless you have at least "
+-                                        "one account added.\nPlease add a Microsoft account."),
+-                                     QMessageBox::Warning)
+-            ->show();
+-        return;
+-    }
+-
+     auto updateTasks = m_inst->createUpdateTask();
+     if (updateTasks.isEmpty()) {
+         return;
+-- 
+2.54.0
+
