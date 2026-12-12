@@ -1,4 +1,4 @@
-{
+bashrc_set_ulimit() {
 	# Packages for which the ulimit approach doesn't work, because they reserve a lot
 	# of virtual memory despite not using it.
 	local noulimit=(
@@ -35,6 +35,7 @@
 		ulimit -v 8388608
 	fi
 }
+bashrc_set_ulimit
 
 bashrc_symlink_docdir() {
 	local slot="${SLOT%%/*}"
