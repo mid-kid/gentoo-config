@@ -22,6 +22,9 @@
 		sys-kernel/gentoo-kernel  # Under some configurations...
 	)
 
+	# NOTE: I have a hunch that this ulimit might be per process
+	#       This means it'll only ever be relevant during linking...
+
 	if has "$CATEGORY/$PN" "${noulimit[@]}"; then
 		: # No limit
 	elif has "$CATEGORY/$PN" "${max_16gb[@]}"; then
